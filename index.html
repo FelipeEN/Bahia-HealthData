@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Dashboard de monitoramento epidemiológico da Bahia.">
+  <title>Bahia HealthData — Monitoramento Epidemiológico</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/normalizer.js"></script>
+  <script defer src="js/api.js"></script>
+  <script defer src="js/dashboard.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <div id="sidebar-shade" class="shade"></div>
+  <aside id="sidebar" class="sidebar" aria-label="Navegação principal">
+    <div class="brand"><span class="brand-mark"><i data-lucide="activity"></i></span><span>Bahia <strong>HealthData</strong></span></div>
+    
+    <nav id="main-nav" class="nav-list" aria-label="Seções do dashboard">
+      <button class="nav-btn active" data-page="overview"><i data-lucide="layout-dashboard"></i> Início</button>
+      <button class="nav-btn" data-page="dengue"><i data-lucide="activity"></i> Dengue</button>
+      <button class="nav-btn" data-page="chikungunya"><i data-lucide="thermometer"></i> Chikungunya</button>
+      <button class="nav-btn" data-page="zika"><i data-lucide="shield-plus"></i> Zika</button>
+      <button class="nav-btn" data-page="municipal"><i data-lucide="map-pin"></i> Municípios</button>
+      <button class="nav-btn" data-page="about"><i data-lucide="info"></i> Sobre</button>
+    </nav>
+    <div class="sidebar-bottom"><strong>Monitoramento em saúde pública</strong>Bahia, Brasil · Indicadores somente quando sustentados por respostas consultadas.</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="menu-toggle" class="menu-toggle" aria-label="Abrir menu" aria-expanded="false"><i data-lucide="menu"></i></button>
+        <span id="breadcrumb" class="breadcrumb">Painel epidemiológico / Visão Geral</span>
+      </div>
+      <div class="top-right"><span id="global-status" class="status"><span class="dot"></span> Aguardando configuração</span><span class="avatar" aria-hidden="true">BA</span></div>
+    </header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Inteligência epidemiológica · Bahia</div>
+          <h1 id="page-title">Bahia HealthData</h1>
+          <p id="page-subtitle" class="subtitle">Panorama integrado de indicadores de saúde pública no estado.</p>
+        </div>
+        <div class="hero-info"><span class="notice-tag"><i data-lucide="database"></i> InfoDengue · Fiocruz / FGV</span><p>Monitoramento municipal</p><strong>Dengue · Chikungunya · Zika</strong><small>Notificações por semana epidemiológica</small></div>
+      </div>
+
+      <section class="filterbar" aria-label="Filtros do dashboard">
+        <span class="filter-icon"><i data-lucide="sliders-horizontal"></i></span>
+        <div class="filter-field"><label for="period-filter">Período</label><select id="period-filter"><option value="12">Últimos 12 meses</option><option value="6">Últimos 6 meses</option><option value="3">Últimos 3 meses</option><option value="36">Últimos 3 anos</option><option value="60">Últimos 5 anos</option><option value="all">Histórico desde 2010</option><option value="custom">Personalizado</option></select></div>
+        <div id="custom-period" hidden><label for="start-date">Início</label> <input type="date" id="start-date" min="2010-01-01"> <label for="end-date">Fim</label> <input type="date" id="end-date" min="2010-01-01"></div>
+        <div class="filter-field"><label for="city-filter">Município</label><select id="city-filter"><option value="2927408">Salvador</option></select></div>
+        <button id="refresh-button" class="action" type="button">Consultar fontes</button>
+        <span id="filter-note" class="filter-note" role="status">Consultando InfoDengue…</span>
+      </section>
+
+      <div id="dashboard" aria-live="polite"></div>
+
+      <section id="source-section" class="panel" aria-labelledby="sources-title">
+        <div class="panel-head"><div><h2 id="sources-title">Fontes oficiais</h2><p class="panel-sub">Nome da fonte não comprova integração. Status inicial: NÃO VALIDADO.</p></div></div>
+        <div id="source-list"></div>
+      </section>
+
+      <section id="integration-section" class="panel" aria-labelledby="integration-title">
+        <div class="panel-head"><div><h2 id="integration-title">Integrações automáticas</h2><p class="panel-sub">Consultas pelo backend Node.js. Indicadores sem validação permanecem indisponíveis.</p></div></div>
+        <button id="apply-endpoints" class="action" type="button">Consultar novamente</button>
+      </section>
+
+      <section id="audit-section" class="panel" aria-labelledby="audit-title">
+        <div class="panel-head"><div><h2 id="audit-title">Painel de auditoria</h2><p class="panel-sub">Tentativas e respostas desta sessão, inclusive erros e consultas canceladas.</p></div></div>
+        <div id="audit-list" aria-live="polite"><div class="empty">Nenhuma requisição realizada.</div></div>
+      </section>
+      <footer class="footer">Bahia HealthData · Nenhum componente VALIDADO por padrão.</footer>
+    </main>
+  </div>
+</body>
+</html>
