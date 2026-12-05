@@ -266,6 +266,7 @@
   }
 
   function setup() {
+    window.addEventListener('dashboard-visible', () => { if (map) map.invalidateSize(); });
     app.registry = Object.fromEntries(sources.map(source => [source.id, {
       url: "", status: "NÃO VALIDADO", reason: "Endpoint não configurado"
     }]));
@@ -274,7 +275,7 @@
     sources.forEach(source => { app.registry[source.id].url = location.origin + '/api/dados/' + source.id; });
     $("apply-endpoints").addEventListener("click", queryAll);
     queryAll();
-    $("refresh-button").addEventListener("click", queryAll);
+    $("refresh-button").addEventListener("click", () => { const r=dateRange(); if(r.start && r.end && r.start<=r.end && r.start>='2010-01-01' && r.end<=new Date().toISOString().slice(0,10)) app.personal?.recordQuery(r, page); queryAll(); });
     $("start-date").value="2020-01-01";
     $("end-date").value=new Date().toISOString().slice(0,10);
     $("end-date").max=$("end-date").value;
@@ -305,5 +306,19 @@
     if (window.lucide) window.lucide.createIcons();
   }
 
-  app.dashboard = { setup };
+  async function applyFilters(filters) {
+    await updateCities();
+    const city = $("city-filter");
+    if (![...city.options].some(o => o.value === filters.codigo_ibge)) throw new Error('Município indisponível na lista do IBGE.');
+    city.value = filters.codigo_ibge;
+    if (filters.periodo) $("period-filter").value = filters.periodo;
+    if (filters.periodo === 'custom') { $('start-date').value = filters.inicio; $('end-date').value = filters.fim; }
+    $('custom-period').hidden = $('period-filter').value !== 'custom';
+    if (filters.doenca && ['dengue','chikungunya','zika','todas'].includes(filters.doenca)) {
+      page = filters.doenca === 'todas' ? 'overview' : filters.doenca;
+      document.querySelectorAll('.nav-btn').forEach(item => item.classList.toggle('active', item.dataset.page === page));
+    }
+    return queryAll();
+  }
+  app.dashboard = { setup, applyFilters, dateRange, currentPage: () => page };
 })();

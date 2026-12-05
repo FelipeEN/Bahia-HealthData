@@ -5,6 +5,14 @@ const { consultar, municipios } = require('./fontes');
 const app = express();
 app.disable('x-powered-by');
 app.get('/api/health', (_,res)=>res.json({status:'ONLINE'}));
+app.get('/api/config', (_,res)=>{
+ res.set('Cache-Control','no-store');
+ const key=process.env.SUPABASE_PUBLISHABLE_KEY || '';
+ let role;
+ try { role=JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString('utf8')).role; } catch {}
+ if (key.startsWith('sb_secret_') || role === 'service_role') return res.status(500).json({error:'Chave pública do Supabase configurada incorretamente.'});
+ res.json({supabaseUrl:process.env.SUPABASE_URL || '', supabaseKey:key});
+});
 app.get('/api/dados/:doenca', async(req,res)=>{
  const d=req.params.doenca;
  if(!['dengue','chikungunya','zika'].includes(d)) return res.status(404).json({error:'Doença inválida'});
@@ -19,4 +27,5 @@ const root=path.resolve(__dirname,'..');
 app.get('/',(_,res)=>res.sendFile(path.join(root,'index.html')));
 app.use('/js',express.static(path.join(root,'js')));
 app.use('/css',express.static(path.join(root,'css')));
-app.listen(process.env.PORT||3333,'127.0.0.1',()=>console.log('http://localhost:'+(process.env.PORT||3333)));
+if (require.main === module) app.listen(process.env.PORT||3333,()=>console.log('Servidor iniciado na porta '+(process.env.PORT||3333)));
+module.exports = app;
