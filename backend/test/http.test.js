@@ -9,7 +9,7 @@ global.fetch = async (url, options) => {
   if (address.startsWith('https://info.dengue.mat.br/')) return Response.json([{data_iniSE:'2025-01-05',casos:4}]);
   return realFetch(url, options);
 };
-const app = require('../server');
+const app = require('../../app');
 const server = app.listen(0, '127.0.0.1');
 after(() => server.close());
 async function get(path) { return realFetch(`http://127.0.0.1:${server.address().port}${path}`); }

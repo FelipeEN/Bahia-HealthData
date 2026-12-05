@@ -23,7 +23,7 @@ app.get('/api/dados/:doenca', async(req,res)=>{
 app.get('/api/municipios',async(_,res)=>{try{res.json(await municipios())}catch(e){res.status(503).json({error:e.message})}});
 let malha;
 app.get('/api/mapa/bahia',async(_,res)=>{try{if(!malha){const r=await fetch('https://servicodados.ibge.gov.br/api/v3/malhas/estados/29?intrarregiao=municipio&formato=application/vnd.geo+json&qualidade=minima',{signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error('IBGE HTTP '+r.status);const data=await r.json();if(data.type!=='FeatureCollection'||!data.features?.length)throw Error('Malha inválida');malha=data;}res.json(malha);}catch(e){res.status(503).json({error:e.message});}});
-const root=path.resolve(__dirname,'..');
+const root=path.resolve(__dirname,'..','public');
 app.get('/',(_,res)=>res.sendFile(path.join(root,'index.html')));
 app.use('/js',express.static(path.join(root,'js')));
 app.use('/css',express.static(path.join(root,'css')));
