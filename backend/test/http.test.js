@@ -43,3 +43,22 @@ test('rotas epidemiológicas, IBGE e validação de filtros', async () => {
   assert.equal((await get('/api/municipios')).status,200);
   assert.equal((await get('/api/mapa/bahia')).status,200);
 });
+
+test('comparação usa semanas coincidentes e preserva zeros reais', () => {
+  const { summarize } = require('../../public/js/comparison');
+  const a='2927408', b='2910800';
+  const make=(city,pairs,status='VALIDADO')=>({city,disease:'dengue',audit:{http:200,status},rows:pairs.map(([day,cases])=>({cityCode:city,disease:'dengue',day,cases}))});
+  const first=make(a,[['2025-01-05',0],['2025-01-12',9]]);
+  const second=make(b,[['2025-01-05',4]]);
+  const result=summarize([first,second],[a,b],'dengue','2025-01-01','2025-01-31');
+  assert.equal(result.commonWeeks,1);
+  assert.deepEqual(result.cities.map(c=>c.observed),[9,4]);
+  assert.deepEqual(result.cities.map(c=>c.comparable),[0,4]);
+  assert.deepEqual(summarize([first],[a,b],'dengue','2025-01-01','2025-01-31').cities.map(c=>c.comparable),[null,null]);
+  assert.equal(summarize([first,make(b,[['2025-01-19',2]])],[a,b],'dengue','2025-01-01','2025-01-31').commonWeeks,0);
+  const wrong=make(b,[['2025-01-05',4]]); wrong.rows[0].cityCode=a;
+  assert.equal(summarize([first,wrong],[a,b],'dengue','2025-01-01','2025-01-31').cities[1].observed,null);
+});
+test('script de comparação é servido', async () => {
+  assert.equal((await get('/js/comparison.js')).status,200);
+});

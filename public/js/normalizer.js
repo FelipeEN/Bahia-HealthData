@@ -51,7 +51,7 @@
       rows.push({
         source: sourceId, disease, day, cases,
         deaths: Number.isSafeInteger(deaths) && deaths >= 0 ? deaths : null,
-        city,
+        city, cityCode: String(item.codigo_ibge ?? ""),
         lat: Number.isFinite(lat) && lat >= -18 && lat <= -8 ? lat : null,
         lng: Number.isFinite(lng) && lng >= -47 && lng <= -36 ? lng : null
       });

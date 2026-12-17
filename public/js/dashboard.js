@@ -132,6 +132,7 @@
       html += panel(page === "municipal" ? "Detalhamento municipal" : "Ranking e tabela municipal", `Somente municípios presentes em respostas válidas · ${cityRows.length ? foot : "Dados não disponíveis"}`, table);
     }
 
+    app.comparison.sync(page, dateRange());
     $("dashboard").innerHTML = html;
     drawMap(rows);
     if (!loading) drawVisuals(rows);
@@ -273,6 +274,7 @@
     app.controller = null;
 
     sources.forEach(source => { app.registry[source.id].url = location.origin + '/api/dados/' + source.id; });
+    app.comparison.setup();
     $("apply-endpoints").addEventListener("click", queryAll);
     queryAll();
     $("refresh-button").addEventListener("click", () => { const r=dateRange(); if(r.start && r.end && r.start<=r.end && r.start>='2010-01-01' && r.end<=new Date().toISOString().slice(0,10)) app.personal?.recordQuery(r, page); queryAll(); });
@@ -320,5 +322,5 @@
     }
     return queryAll();
   }
-  app.dashboard = { setup, applyFilters, dateRange, currentPage: () => page };
+  app.dashboard = { setup, applyFilters, dateRange, currentPage: () => page, addComparisonAudit(items) { audit.push(...items); renderAudit(); } };
 })();
