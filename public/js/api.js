@@ -40,7 +40,7 @@
   async function querySource(source, template, filters, signal) {
     const url = template + "?" + new URLSearchParams({inicio:filters.start,fim:filters.end,cidade:filters.city});
     const audit = {
-      source: source.name, endpoint: safeUrl(url), method: "GET",
+      city: filters.city, disease: source.id, source: source.name, endpoint: safeUrl(url), method: "GET",
       time: new Date().toISOString(), http: null, duration: 0,
       count: null, period: null, geo: null, updated: null,
       preview: null, status: "INDISPONÍVEL", reason: null
@@ -50,6 +50,7 @@
     const timeoutId = setTimeout(() => timeoutController.abort("timeout"), 45000);
     const combined = new AbortController();
     const abortFromCaller = () => combined.abort(signal.reason || "cancelled");
+    if (signal?.aborted) abortFromCaller();
     signal?.addEventListener("abort", abortFromCaller, { once: true });
     const abortFromTimeout = () => combined.abort("timeout");
     timeoutController.signal.addEventListener("abort", abortFromTimeout, { once: true });
@@ -62,6 +63,7 @@
         credentials: "omit"
       });
       audit.http = response.status;
+      if (!response.ok) throw Error("Backend HTTP " + response.status);
       
       const text = await response.text();
       if (!text.trim()) throw new Error("Resposta vazia.");
@@ -94,8 +96,8 @@
 
       const selected = parsed.rows;
       const diseases = [...new Set(parsed.rows.map(row => row.disease))];
-      audit.status = body.status || "PARCIAL";
-      audit.reason = body.reason;
+      audit.status = parsed.invalid ? "PARCIAL" : body.status || "PARCIAL";
+      audit.reason = parsed.invalid ? (body.reason || "") + " Registros rejeitados pelo normalizador: " + parsed.invalid : body.reason;
       audit.endpoint = body.fonte || audit.endpoint;
       audit.updated = body.consultado_em;
       return { rows: selected, diseases, audit };

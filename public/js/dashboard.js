@@ -78,6 +78,10 @@
     const [title, subtitle] = titles[page];
     $("page-title").textContent = title;
     document.body.dataset.page = page;
+    $('refresh-button').textContent = page === 'municipal' ? 'Comparar municípios' : 'Consultar fontes';
+    $('city-filter').parentElement.hidden = page === 'municipal';
+    $('favorite-toggle').hidden = page === 'municipal';
+    $('save-search').hidden = page === 'municipal';
     $("page-subtitle").textContent = subtitle;
     $("breadcrumb").textContent = `Painel epidemiológico / ${title}`;
 
@@ -132,7 +136,8 @@
       html += panel(page === "municipal" ? "Detalhamento municipal" : "Ranking e tabela municipal", `Somente municípios presentes em respostas válidas · ${cityRows.length ? foot : "Dados não disponíveis"}`, table);
     }
 
-    $("dashboard").innerHTML = html;
+    app.comparison.sync(page, dateRange());
+    $("dashboard").innerHTML = page === "municipal" ? "" : html;
     drawMap(rows);
     if (!loading) drawVisuals(rows);
     if (window.lucide) window.lucide.createIcons();
@@ -167,12 +172,15 @@
 
   }
   let geometryPromise;
+  function geometry(){
+    if(!geometryPromise)geometryPromise=fetch('/api/mapa/bahia').then(r=>{if(!r.ok)throw Error('IBGE indisponível');return r.json();}).catch(e=>{geometryPromise=null;throw e;});
+    return geometryPromise;
+  }
   function drawMap(rows){
     const el=$("map"); if(!el)return;
     if(!window.L){$("map-note").textContent="Biblioteca do mapa indisponível.";return;}
     const cityId=$("city-filter").value;
-    if(!geometryPromise)geometryPromise=fetch('/api/mapa/bahia').then(r=>{if(!r.ok)throw Error('IBGE indisponível');return r.json();}).catch(e=>{geometryPromise=null;throw e;});
-    geometryPromise.then(geo=>{
+    geometry().then(geo=>{
       if(!el.isConnected)return;
       const select=$("city-filter");
       map=L.map(el,{scrollWheelZoom:false,attributionControl:false});
@@ -273,9 +281,10 @@
     app.controller = null;
 
     sources.forEach(source => { app.registry[source.id].url = location.origin + '/api/dados/' + source.id; });
-    $("apply-endpoints").addEventListener("click", queryAll);
+    app.comparison.setup();
+    $("apply-endpoints").addEventListener("click", () => page === "municipal" ? app.comparison.run() : queryAll());
     queryAll();
-    $("refresh-button").addEventListener("click", () => { const r=dateRange(); if(r.start && r.end && r.start<=r.end && r.start>='2010-01-01' && r.end<=new Date().toISOString().slice(0,10)) app.personal?.recordQuery(r, page); queryAll(); });
+    $("refresh-button").addEventListener("click", () => { if(page === "municipal") return app.comparison.run(); const r=dateRange(); if(r.start && r.end && r.start<=r.end && r.start>='2010-01-01' && r.end<=new Date().toISOString().slice(0,10)) app.personal?.recordQuery(r, page); queryAll(); });
     $("start-date").value="2020-01-01";
     $("end-date").value=new Date().toISOString().slice(0,10);
     $("end-date").max=$("end-date").value;
@@ -320,5 +329,5 @@
     }
     return queryAll();
   }
-  app.dashboard = { setup, applyFilters, dateRange, currentPage: () => page };
+  app.dashboard = { geometry, setup, applyFilters, dateRange, currentPage: () => page, addComparisonAudit(items) { audit.push(...items); renderAudit(); } };
 })();

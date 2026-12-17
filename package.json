@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node backend/server.js",
     "dev": "node --watch backend/server.js",
-    "test": "node --test backend/test/http.test.js"
+    "test": "node --test backend/test/*.test.js"
   },
   "dependencies": {
     "express": "^4.21.2",

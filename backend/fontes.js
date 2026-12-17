@@ -24,10 +24,12 @@ function normalizar(data,doenca,cidade,inicio,fim){
  if(!Array.isArray(data))throw Error('Resposta fora do formato documentado');
  const rows=new Map();let rejeitados=0, foraPeriodo=0; const datas=[];
  for(const x of data){
+  if(!x || typeof x!=="object" || Array.isArray(x)){rejeitados++;continue;}
   const date=dataISO(x.data_iniSE??x.data_ini_SE??x.data);
   const raw=x.casos;
-  const n=raw===null||raw===undefined||raw===''?NaN:Number(raw);
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||!Number.isSafeInteger(n)||n<0){rejeitados++;continue;}
+  const n=typeof raw==='number'?raw:typeof raw==='string'&&/^\d+$/.test(raw.trim())?Number(raw):NaN;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||(!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)||!Number.isSafeInteger(n)||n<0){rejeitados++;continue;}
+  if ((x.geocode != null && String(x.geocode)!==cidade.id) || (x.codigo_ibge != null && String(x.codigo_ibge)!==cidade.id) || (x.doenca != null && x.doenca!==doenca) || (x.disease != null && x.disease!==doenca) || new Date(date).getUTCDay()!==0) {rejeitados++;continue;}
   datas.push(date); if(date<inicio||date>fim){foraPeriodo++;continue;}
   if(rows.has(date)){if(rows.get(date).casos!==n)throw Error('Registros conflitantes na mesma semana');continue;}
   rows.set(date,{uf:'BA',doenca,data:date,casos:n,municipio:cidade.nome,codigo_ibge:cidade.id});
