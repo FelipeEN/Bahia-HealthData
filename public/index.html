@@ -20,6 +20,7 @@
   <script defer src="js/auth.js"></script>
   <script defer src="js/normalizer.js"></script>
   <script defer src="js/api.js"></script>
+  <script defer src="js/comparison.js"></script>
   <script defer src="js/dashboard.js"></script>
   <script defer src="js/personal.js"></script>
   <script defer src="js/app.js"></script>
@@ -76,6 +77,21 @@
       </section>
 
       <section id="personal-panel" class="panel"><h2 id="personal-greeting">Meu painel</h2><p id="personal-message" role="status"></p><div id="personal-content"></div></section>
+      <section id="comparison-panel" class="panel" aria-labelledby="comparison-title" hidden>
+        <div class="panel-head"><div><h2 id="comparison-title">Comparação entre municípios</h2><p class="panel-sub">Compare notificações de arboviroses no mesmo período, usando dados reais do InfoDengue.</p></div></div>
+        <div class="comparison-filters">
+          <div class="filter-field"><label for="comparison-city-a">Município A</label><select id="comparison-city-a"><option value="">Carregando municípios</option></select></div>
+          <div class="filter-field"><label for="comparison-city-b">Município B</label><select id="comparison-city-b"><option value="">Carregando municípios</option></select></div>
+          <div class="filter-field"><label for="comparison-disease">Doença</label><select id="comparison-disease"><option value="all">Todas</option><option value="dengue">Dengue</option><option value="chikungunya">Chikungunya</option><option value="zika">Zika</option></select></div>
+          <button id="comparison-run" class="action" type="button" disabled>Comparar</button>
+          <button id="comparison-reload" class="action" type="button">Recarregar municípios</button>
+        </div>
+        <p class="note">Período solicitado: <strong id="comparison-period"></strong> (filtro acima).</p>
+        <p id="comparison-status" role="status" class="note"></p>
+        <p class="note">Casos observados somam apenas semanas retornadas. O gráfico compara apenas semanas coincidentes por doença, sem preencher lacunas com zero. São números absolutos, não taxas de incidência; a cobertura integral não é presumida.</p>
+        <div id="comparison-chart-wrap" class="chart-area" hidden><canvas id="comparison-chart" role="img" aria-label="Casos notificados em semanas comuns por município e doença"></canvas></div>
+        <div id="comparison-results" class="table-wrap"></div>
+      </section>
       <div id="dashboard" aria-live="polite"></div>
 
       <section id="source-section" class="panel" aria-labelledby="sources-title">
